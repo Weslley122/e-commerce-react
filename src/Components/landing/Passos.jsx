@@ -20,18 +20,13 @@ const passos = [
 const DURACOES = [3200, 4400, 3900, 3800]
 
 // O celular mostra os passos em sequência e volta ao começo. Só roda enquanto está
-// na tela; cada vez que reaparece, recomeça do passo 1. Com "reduzir movimento"
-// ligado, fica parado na tela do cardápio.
+// na tela; cada vez que reaparece, recomeça do passo 1. Roda completa mesmo com
+// "reduzir movimento" ligado, como o resto do site.
 function useDemonstracao() {
   const palco = useRef(null)
-  const [estado, setEstado] = useState(() => {
-    const estatico = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    return { cena: estatico ? 1 : 0, rodada: 0, rodando: false, estatico }
-  })
+  const [estado, setEstado] = useState({ cena: 0, rodada: 0, rodando: false })
 
   useEffect(() => {
-    if (estado.estatico) return
-
     const observador = new IntersectionObserver(
       ([entrada]) => {
         setEstado((e) => {
@@ -43,7 +38,7 @@ function useDemonstracao() {
     )
     observador.observe(palco.current)
     return () => observador.disconnect()
-  }, [estado.estatico])
+  }, [])
 
   useEffect(() => {
     if (!estado.rodando) return
@@ -54,15 +49,13 @@ function useDemonstracao() {
     return () => clearTimeout(id)
   }, [estado.rodando, estado.cena, estado.rodada])
 
-  let modo = 'pausado'
-  if (estado.estatico) modo = 'estatico'
-  else if (estado.rodando) modo = 'rodando'
+  const modo = estado.rodando ? 'rodando' : 'pausado'
 
   return { palco, modo, ...estado }
 }
 
 export default function Passos() {
-  const { palco, modo, cena, rodada, estatico } = useDemonstracao()
+  const { palco, modo, cena, rodada } = useDemonstracao()
 
   return (
     <section className="secao">
@@ -78,11 +71,11 @@ export default function Passos() {
 
         {/* O passo que está no celular fica aceso, com uma barra marcando o tempo da cena
             na linha embaixo dele */}
-        <ol className={`passos ${estatico ? '' : 'passos--demo'}`}>
+        <ol className="passos passos--demo">
           {passos.map((p, i) => {
             let estadoPasso = ''
-            if (!estatico && i === cena) estadoPasso = 'passos__item--ativo'
-            else if (!estatico && i < cena) estadoPasso = 'passos__item--feito'
+            if (i === cena) estadoPasso = 'passos__item--ativo'
+            else if (i < cena) estadoPasso = 'passos__item--feito'
 
             return (
               <li key={p.titulo} className={estadoPasso}>

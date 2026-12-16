@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 // Faz o bloco subir e aparecer de leve quando entra na tela, uma vez só.
-// O movimento fica no CSS (.revelar); com "reduzir movimento" ligado, tudo aparece parado.
+// O movimento fica no CSS (.revelar) e roda mesmo com "reduzir movimento" ligado.
 // atraso: em milissegundos, para escalonar blocos lado a lado.
 export default function Revelar({ children, className = '', atraso = 0 }) {
   const ref = useRef(null)

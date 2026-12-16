@@ -32,7 +32,7 @@ npm run seguranca    # npm audit + lint + testes do banco (o mesmo que o pipelin
 - **Bebida alcoólica só com confirmação de 18 anos.** A categoria marcada com `alcool: true` exige a caixa de confirmação antes do envio. A confirmação não é salva nem enviada.
 - **Horário de funcionamento no fuso do Pará.** "Aberto agora, fecha à meia-noite" é calculado com `Intl.DateTimeFormat` em `America/Belem`, independente do fuso do celular. Funciona com horário que passa da meia-noite e com dias 24 horas emendados.
 - **Chamar atendente.** Com a mesa conhecida, um botão no cardápio abre o WhatsApp com "Mesa 7: pode vir até a mesa, por favor?".
-- **Demonstração animada.** Na seção "Três passos", um celular desenhado em HTML mostra o pedido acontecendo: lê o QR, monta a sacola, envia pelo WhatsApp. Os itens e preços da animação vêm do cardápio real, então nunca ficam desatualizados. A animação só roda enquanto está na tela e fica parada com `prefers-reduced-motion`.
+- **Demonstração animada.** Na seção "Três passos", um celular desenhado em HTML mostra o pedido acontecendo: lê o QR, monta a sacola, envia pelo WhatsApp. Os itens e preços da animação vêm do cardápio real, então nunca ficam desatualizados. A animação só roda enquanto está na tela. Ela roda completa mesmo com `prefers-reduced-motion`, assim como as outras animações do site.
 - **Política de privacidade e termos de uso.** Escritos para o que o site realmente faz (LGPD, ECA, CDC, Marco Civil), montados a partir dos dados da loja em `site.js`.
 
 ![Seção "Três passos" com a demonstração do pedido no celular](docs/passos.png)

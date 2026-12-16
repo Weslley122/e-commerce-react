@@ -43,10 +43,8 @@ html {
   color-scheme: dark;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
@@ -225,16 +223,6 @@ img {
 
 .revelar--visivel .foto {
   transform: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .revelar,
-  .revelar--foto .foto {
-    opacity: 1;
-    transform: none;
-    clip-path: none;
-    transition: none;
-  }
 }
 
 /* Indicador de aberto/fechado */
@@ -1069,10 +1057,8 @@ img {
   background: var(--laranja-fundo);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .rodada {
-    animation: rodada-entra 0.5s cubic-bezier(0.22, 0.7, 0.2, 1) both;
-  }
+.rodada {
+  animation: rodada-entra 0.5s cubic-bezier(0.22, 0.7, 0.2, 1) both;
 }
 
 @keyframes rodada-entra {
@@ -1240,10 +1226,8 @@ img {
   display: none;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .cardapio__nav {
-    scroll-behavior: smooth;
-  }
+.cardapio__nav {
+  scroll-behavior: smooth;
 }
 
 .cardapio__nav a {
@@ -1688,18 +1672,16 @@ img {
   font-weight: 700;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .seletor__lista {
-    animation: seletor-abrir 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
+.seletor__lista {
+  animation: seletor-abrir 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
 
-  .seletor__lista--cima {
-    animation-name: seletor-abrir-cima;
-  }
+.seletor__lista--cima {
+  animation-name: seletor-abrir-cima;
+}
 
-  .seletor__valor {
-    animation: seletor-valor 0.18s ease;
-  }
+.seletor__valor {
+  animation: seletor-valor 0.18s ease;
 }
 
 @keyframes seletor-abrir {
@@ -1818,16 +1800,6 @@ img {
     box-shadow:
       0 0 0 1px rgba(255, 255, 255, 0.28),
       0 50px 90px -30px rgba(0, 0, 0, 0.95);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .passos__palco .celular {
-    transition: none;
-  }
-
-  .passos__palco .celular:hover {
-    transform: none;
   }
 }
 
@@ -3238,12 +3210,6 @@ img {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .sacola__painel {
-    animation: none;
-  }
-}
-
 /* Sacola em três faixas: topo e itens no preto do painel, formulário no cinza quente,
    total e envio no preto mais fundo */
 .sacola__topo {
@@ -3308,22 +3274,20 @@ img {
 }
 
 /* Ao abrir a sacola, os itens entram em sequência */
-@media (prefers-reduced-motion: no-preference) {
-  .sacola__linhas .linha {
-    animation: linha-entra 0.4s cubic-bezier(0.22, 0.7, 0.2, 1) both;
-  }
+.sacola__linhas .linha {
+  animation: linha-entra 0.4s cubic-bezier(0.22, 0.7, 0.2, 1) both;
+}
 
-  .sacola__linhas .linha:nth-child(2) {
-    animation-delay: 0.05s;
-  }
+.sacola__linhas .linha:nth-child(2) {
+  animation-delay: 0.05s;
+}
 
-  .sacola__linhas .linha:nth-child(3) {
-    animation-delay: 0.1s;
-  }
+.sacola__linhas .linha:nth-child(3) {
+  animation-delay: 0.1s;
+}
 
-  .sacola__linhas .linha:nth-child(n + 4) {
-    animation-delay: 0.15s;
-  }
+.sacola__linhas .linha:nth-child(n + 4) {
+  animation-delay: 0.15s;
 }
 
 @keyframes linha-entra {
@@ -3458,10 +3422,8 @@ img {
   background: var(--laranja-fundo);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .sugestao {
-    animation: rodada-entra 0.4s cubic-bezier(0.22, 0.7, 0.2, 1) both;
-  }
+.sugestao {
+  animation: rodada-entra 0.4s cubic-bezier(0.22, 0.7, 0.2, 1) both;
 }
 
 .sugestao h3 {
@@ -3650,17 +3612,15 @@ img {
   color: var(--laranja);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .sacola__estado-icone {
-    animation: estado-icone 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) 0.1s both;
-  }
+.sacola__estado-icone {
+  animation: estado-icone 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) 0.1s both;
+}
 
-  .sacola__estado h3,
-  .sacola__estado p,
-  .sacola__estado > .botao,
-  .sacola__estado-acoes {
-    animation: obrigado-sobe 0.5s ease 0.2s both;
-  }
+.sacola__estado h3,
+.sacola__estado p,
+.sacola__estado > .botao,
+.sacola__estado-acoes {
+  animation: obrigado-sobe 0.5s ease 0.2s both;
 }
 
 @keyframes estado-icone {
@@ -3845,14 +3805,12 @@ img {
   font-variant-numeric: tabular-nums;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .checkin__fundo {
-    animation: checkin-fundo 0.2s ease-out;
-  }
+.checkin__fundo {
+  animation: checkin-fundo 0.2s ease-out;
+}
 
-  .checkin__janela {
-    animation: checkin-sobe 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
+.checkin__janela {
+  animation: checkin-sobe 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @keyframes checkin-fundo {
