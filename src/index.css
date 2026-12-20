@@ -4763,26 +4763,6 @@ img {
   stroke-linecap: round;
 }
 
-.abertura__pular {
-  position: fixed;
-  right: 16px;
-  bottom: calc(16px + env(safe-area-inset-bottom));
-  min-height: 44px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: var(--raio);
-  background: var(--card-2);
-  color: var(--texto);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.abertura__pular:hover {
-  background: #262626;
-}
-
 /* Os textos do topo esperam a abertura sair para entrar, senão a animação passa escondida */
 .site--coberto .entra {
   animation-play-state: paused;

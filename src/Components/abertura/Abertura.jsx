@@ -15,12 +15,11 @@ const carregar = (src) => {
   return img.decode().catch(() => {})
 }
 
-// Introdução que cobre o site ao entrar ou recarregar. Tocar na tela, em "Pular" ou
-// apertar Esc vai direto para o site. Roda mesmo com "reduzir movimento", como o resto.
+// Introdução que cobre o site ao entrar ou recarregar. Passa sempre inteira, sem
+// opção de pular, e roda mesmo com "reduzir movimento", como o resto.
 // aoRevelar: chamado quando o fundo escuro começa a sumir, para liberar a página de trás.
 export default function Abertura({ aoRevelar }) {
   const intro = useRef(null)
-  const pular = useRef(null)
   const [etapa, setEtapa] = useState('tocando') // tocando -> revelando -> fim
   useTravarRolagem(etapa === 'tocando')
 
@@ -39,12 +38,11 @@ export default function Abertura({ aoRevelar }) {
     const { medir, desenhar } = criarDesenho(intro.current)
     let quadro = 0
     let inicio = null // marcado no primeiro quadro: em aba de fundo, espera a pessoa chegar
-    let partida = 0
     let revelou = false
     let cancelado = false
 
     const passo = (agora) => {
-      inicio ??= agora - partida * 1000
+      inicio ??= agora
       const t = (agora - inicio) / 1000
       desenhar(t)
       if (t >= T.revela && !revelou) {
@@ -61,38 +59,22 @@ export default function Abertura({ aoRevelar }) {
       quadro = requestAnimationFrame(passo)
     }
 
-    pular.current = () => {
-      if (revelou) return
-      cancelAnimationFrame(quadro)
-      quadro = 0
-      inicio = null
-      partida = T.revela
-      tocar()
-    }
-
-    const aoTeclar = (e) => e.key === 'Escape' && pular.current()
     const espera = setTimeout(tocar, ESPERA_MAXIMA)
     Promise.all([carregar(expresso), carregar(conveniencia)]).then(tocar)
     window.addEventListener('resize', medir)
-    document.addEventListener('keydown', aoTeclar)
 
     return () => {
       cancelado = true
       clearTimeout(espera)
       cancelAnimationFrame(quadro)
       window.removeEventListener('resize', medir)
-      document.removeEventListener('keydown', aoTeclar)
     }
   }, [])
 
   if (etapa === 'fim') return null
 
   return (
-    <div
-      ref={intro}
-      className={`abertura ${etapa === 'revelando' ? 'abertura--revelando' : ''}`}
-      onClick={() => pular.current?.()}
-    >
+    <div ref={intro} className={`abertura ${etapa === 'revelando' ? 'abertura--revelando' : ''}`}>
       <div className="abertura__palco" data-parte="palco">
         <svg data-parte="logo" viewBox="0 0 720 137" role="img" aria-label={site.nome}>
           <defs>
@@ -140,12 +122,6 @@ export default function Abertura({ aoRevelar }) {
           </g>
         </svg>
       </div>
-
-      {etapa === 'tocando' && (
-        <button type="button" className="abertura__pular" aria-label="Pular abertura">
-          Pular
-        </button>
-      )}
     </div>
   )
 }
