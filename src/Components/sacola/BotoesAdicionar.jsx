@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Minus, Plus, ShoppingBag, Trash } from 'lucide-react'
 import { chaveDaLinha, useCarrinho } from '../../lib/carrinho'
 import { preco } from '../../lib/formato'
+import Numero from '../Numero'
 import Seletor from './Seletor'
 
 // Lista de opção (já começa na primeira) + botão que vira contador depois do primeiro toque.
@@ -48,7 +49,9 @@ export default function BotoesAdicionar({ item, mostrarPreco = false }) {
             >
               {qtd === 1 ? <Trash size={15} /> : <Minus size={15} />}
             </button>
-            <span aria-live="polite">{qtd}</span>
+            <span aria-live="polite">
+              <Numero valor={qtd} />
+            </span>
             <button type="button" onClick={() => mudarQuantidade(chave, 1)} aria-label={`Aumentar ${nome}`}>
               <Plus size={15} />
             </button>

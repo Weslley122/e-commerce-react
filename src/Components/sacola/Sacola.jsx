@@ -1,13 +1,17 @@
-import { useEffect, useState } from 'react'
-import { CircleCheck, Clock, Info, MessageCircle, Minus, Plus, ShoppingBag, Star, Trash, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowRight, Clock, Info, MessageCircle, Minus, Plus, ShoppingBag, Star, Trash, X } from 'lucide-react'
 import { site } from '../../data/site'
+import { SAIDA, chamarAtencao, useListaComSaida, usePresenca, usePrimeiraVolta } from '../../lib/animacao'
 import { itensPorId, salvarUltimoPedido, useCarrinho } from '../../lib/carrinho'
 import { linkWhatsapp, preco } from '../../lib/formato'
 import { statusAgora, textoStatus } from '../../lib/horario'
 import { useMesa } from '../../lib/mesa'
 import { mensagemDoPedido, mesaDaUrl } from '../../lib/pedido'
+import { useTravarRolagem } from '../../lib/rolagem'
 import { CAMINHO_CARDAPIO, naPaginaDoCardapio } from '../../lib/rota'
 import { servidorConfigurado } from '../../lib/servidor'
+import Numero from '../Numero'
+import Selo from '../Selo'
 import Seletor from './Seletor'
 
 // Sem o sistema de mesas, vale a mesa do QR Code ou a digitada aqui na sacola
@@ -20,17 +24,48 @@ const NO_BALDE = 6
 // Os dados do formulário ficam aqui fora do painel para não se perderem
 // quando o cliente fecha a sacola e volta ao cardápio.
 export default function Sacola() {
-  const { aberta } = useCarrinho()
+  const { aberta, fechar, limpar } = useCarrinho()
   const [form, setForm] = useState({ mesa: MESA_DO_QR, nome: '', observacao: '', maior18: false })
   const [enviado, setEnviado] = useState(false)
 
-  if (!aberta) return null
-  return <Painel form={form} setForm={setForm} enviado={enviado} setEnviado={setEnviado} />
+  // Os itens entram em sequência só na primeira vez que a sacola abre. Quem volta para
+  // conferir o pedido já sabe o que tem ali e quer ver tudo de uma vez.
+  const [jaAbriu, setJaAbriu] = useState(false)
+
+  // "Fazer outro pedido" esvazia a sacola só depois que o painel saiu, para a tela de
+  // pedido pronto não virar "sacola vazia" no meio da saída
+  const [recomecar, setRecomecar] = useState(false)
+  const { montado, saindo } = usePresenca(aberta, SAIDA.sacola, () => {
+    if (!recomecar) return
+    setRecomecar(false)
+    setEnviado(false)
+    setForm((f) => ({ ...f, observacao: '', maior18: false }))
+    limpar()
+  })
+
+  if (!montado) return null
+  return (
+    <Painel
+      form={form}
+      setForm={setForm}
+      enviado={enviado}
+      setEnviado={setEnviado}
+      saindo={saindo}
+      emSequencia={!jaAbriu}
+      fechar={() => {
+        setJaAbriu(true)
+        fechar()
+      }}
+      aoRecomecar={() => setRecomecar(true)}
+    />
+  )
 }
 
-function Painel({ form, setForm, enviado, setEnviado }) {
-  const carrinho = useCarrinho()
-  const { linhas, totalItens, total, temAlcool, fechar } = carrinho
+function Painel({ form, setForm, enviado, setEnviado, saindo, emSequencia, fechar, aoRecomecar }) {
+  const { linhas, totalItens, total, temAlcool } = useCarrinho()
+  const naTela = useListaComSaida(linhas, { emSequencia, duracao: SAIDA.linha })
+  const campoMesa = useRef(null)
+  const campoIdade = useRef(null)
   const { ativo: mesaComTrava, sessao, conferir, abrirCheckin, sair, registrarPedido } = useMesa()
   const [status] = useState(() => statusAgora(site.horarios))
 
@@ -39,16 +74,14 @@ function Painel({ form, setForm, enviado, setEnviado }) {
     conferir()
   }, [conferir])
 
-  // Esc fecha e a página de trás não rola enquanto a sacola está aberta
+  // Na saída a página de trás já volta a rolar, sem esperar a animação
+  useTravarRolagem(!saindo)
+
+  // Esc fecha
   useEffect(() => {
     const aoTeclar = (e) => e.key === 'Escape' && fechar()
     document.addEventListener('keydown', aoTeclar)
-    const overflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.removeEventListener('keydown', aoTeclar)
-      document.body.style.overflow = overflow
-    }
+    return () => document.removeEventListener('keydown', aoTeclar)
   }, [fechar])
 
   const campo = (nome) => (e) => {
@@ -57,13 +90,38 @@ function Painel({ form, setForm, enviado, setEnviado }) {
   }
 
   const mesa = mesaComTrava ? (sessao ? String(sessao.mesa) : '') : form.mesa.trim()
+
+  function confirmarMesa() {
+    fechar()
+    abrirCheckin(true)
+  }
+
+  // O que falta para enviar, na ordem. Com "acao", o botão do rodapé vira esse próximo passo
+  // e leva a pessoa até ele, em vez de ficar apagado sem dizer por quê.
   const pendencias = []
-  if (!mesa) pendencias.push(mesaComTrava ? 'Confirme a sua mesa para enviar.' : 'Informe o número da mesa.')
-  if (temAlcool && !form.maior18) pendencias.push('Confirme que tem 18 anos ou mais.')
-  if (!site.whatsapp) pendencias.push('O WhatsApp da loja ainda não foi configurado.')
+  if (!mesa && mesaComTrava) {
+    pendencias.push({ texto: 'Confirme a sua mesa para enviar.', acao: 'Confirmar mesa' })
+  } else if (!mesa) {
+    pendencias.push({ texto: 'Informe o número da mesa para enviar.', acao: 'Informar a mesa', campo: 'mesa' })
+  }
+  if (temAlcool && !form.maior18) {
+    pendencias.push({
+      texto: 'Confirme que tem 18 anos ou mais para enviar.',
+      acao: 'Confirmar idade',
+      campo: 'idade',
+    })
+  }
+  if (!site.whatsapp) pendencias.push({ texto: 'O WhatsApp da loja ainda não foi configurado.' })
+  const pendencia = pendencias[0]
+
+  function resolverPendencia() {
+    if (pendencia.campo === 'mesa') chamarAtencao(campoMesa.current)
+    else if (pendencia.campo === 'idade') chamarAtencao(campoIdade.current)
+    else confirmarMesa()
+  }
 
   const link =
-    pendencias.length === 0
+    !pendencia && linhas.length > 0
       ? linkWhatsapp(
           site.whatsapp,
           mensagemDoPedido({
@@ -77,15 +135,16 @@ function Painel({ form, setForm, enviado, setEnviado }) {
         )
       : null
 
+  // O botão de enviar só "acorda" quando a última pendência é resolvida com a sacola aberta
+  const [abriuPronta] = useState(Boolean(link))
+
   function novoPedido() {
-    carrinho.limpar()
-    setForm((f) => ({ ...f, observacao: '', maior18: false }))
-    setEnviado(false)
+    aoRecomecar()
     fechar()
   }
 
   return (
-    <div className="sacola">
+    <div className={`sacola ${saindo ? 'sacola--saindo' : ''}`} inert={saindo}>
       <div className="sacola__fundo" onClick={fechar} />
 
       <aside className="sacola__painel" role="dialog" aria-modal="true" aria-labelledby="sacola-titulo">
@@ -100,28 +159,7 @@ function Painel({ form, setForm, enviado, setEnviado }) {
         </header>
 
         {enviado ? (
-          <div className="sacola__estado">
-            <CircleCheck size={40} strokeWidth={1.5} className="sacola__estado-icone" />
-            <h3>Pedido pronto no WhatsApp</h3>
-            <p>Confira a mensagem no WhatsApp e toque em enviar. A loja confirma o pedido por lá.</p>
-            <div className="sacola__estado-acoes">
-              <button type="button" className="botao botao--laranja" onClick={novoPedido}>
-                Fazer outro pedido
-              </button>
-              <a href={link ?? undefined} target="_blank" rel="noreferrer" className="botao botao--contorno">
-                Abrir o WhatsApp de novo
-              </a>
-            </div>
-
-            {site.avaliacaoGoogle && (
-              <div className="sacola__avaliar">
-                <p>Gostou de pedir pela mesa? Uma avaliação no Google ajuda mais gente a achar a loja.</p>
-                <a href={site.avaliacaoGoogle} target="_blank" rel="noreferrer" className="botao botao--contorno">
-                  <Star size={16} /> Avaliar no Google
-                </a>
-              </div>
-            )}
-          </div>
+          <PedidoPronto mesa={mesa} totalItens={totalItens} total={total} link={link} novoPedido={novoPedido} />
         ) : linhas.length === 0 ? (
           <div className="sacola__estado">
             <ShoppingBag size={40} strokeWidth={1.5} className="sacola__estado-icone" />
@@ -141,7 +179,7 @@ function Painel({ form, setForm, enviado, setEnviado }) {
           <>
             <div className="sacola__corpo">
               <ul className="sacola__linhas">
-                {linhas.map((l) => (
+                {naTela.map((l) => (
                   <Linha key={l.chave} linha={l} />
                 ))}
               </ul>
@@ -163,8 +201,7 @@ function Painel({ form, setForm, enviado, setEnviado }) {
                         className="sacola__mesa-trocar"
                         onClick={() => {
                           sair()
-                          fechar()
-                          abrirCheckin(true)
+                          confirmarMesa()
                         }}
                       >
                         Trocar mesa
@@ -176,10 +213,7 @@ function Painel({ form, setForm, enviado, setEnviado }) {
                       <button
                         type="button"
                         className="botao botao--contorno botao--pequeno"
-                        onClick={() => {
-                          fechar()
-                          abrirCheckin(true)
-                        }}
+                        onClick={confirmarMesa}
                       >
                         Confirmar mesa
                       </button>
@@ -190,7 +224,7 @@ function Painel({ form, setForm, enviado, setEnviado }) {
                     Mesa <strong>{MESA_DO_QR}</strong>
                   </p>
                 ) : (
-                  <label className="campo">
+                  <label className="campo" ref={campoMesa}>
                     <span>Número da mesa</span>
                     <input
                       type="text"
@@ -225,7 +259,7 @@ function Painel({ form, setForm, enviado, setEnviado }) {
                 </label>
 
                 {temAlcool && (
-                  <label className="checagem">
+                  <label className="checagem" ref={campoIdade}>
                     <input type="checkbox" checked={form.maior18} onChange={campo('maior18')} />
                     <span>Tenho 18 anos ou mais. O atendente pode pedir documento na entrega.</span>
                   </label>
@@ -243,7 +277,9 @@ function Painel({ form, setForm, enviado, setEnviado }) {
             <footer className="sacola__rodape">
               <div className="sacola__total">
                 <span>Total</span>
-                <strong>{preco(total)}</strong>
+                <strong>
+                  <Numero valor={total}>{preco(total)}</Numero>
+                </strong>
               </div>
 
               {link ? (
@@ -251,7 +287,7 @@ function Painel({ form, setForm, enviado, setEnviado }) {
                   href={link}
                   target="_blank"
                   rel="noreferrer"
-                  className="botao botao--laranja botao--largo"
+                  className={`botao botao--laranja botao--largo ${abriuPronta ? '' : 'botao--acordou'}`}
                   onClick={() => {
                     registrarPedido()
                     salvarUltimoPedido(linhas)
@@ -260,14 +296,18 @@ function Painel({ form, setForm, enviado, setEnviado }) {
                 >
                   <MessageCircle size={18} /> Enviar pedido pelo WhatsApp
                 </a>
+              ) : pendencia?.acao ? (
+                <button type="button" className="botao botao--proximo botao--largo" onClick={resolverPendencia}>
+                  {pendencia.acao} <ArrowRight size={18} />
+                </button>
               ) : (
                 <button type="button" className="botao botao--laranja botao--largo" disabled>
                   <MessageCircle size={18} /> Enviar pedido pelo WhatsApp
                 </button>
               )}
 
-              {pendencias.length > 0 ? (
-                <p className="sacola__nota">{pendencias[0]}</p>
+              {pendencia ? (
+                <p className="sacola__nota">{pendencia.texto}</p>
               ) : (
                 <p className="sacola__nota">
                   <Info size={14} />
@@ -295,14 +335,58 @@ function Painel({ form, setForm, enviado, setEnviado }) {
   )
 }
 
-// Com 5 ou mais long necks avulsas na sacola, mostra a conta do balde (6 com gelo) usando os
-// preços do cardápio e troca na hora. Some se o balde não compensar ou se já estiver na sacola.
-function SugestaoBalde() {
-  const { linhas, adicionar, mudarQuantidade, qtdDe } = useCarrinho()
+// Fim do pedido, o momento que fica na memória: o laranja toma o painel a partir do botão de
+// enviar, o selo se desenha e o resumo entra linha por linha. O WhatsApp abre por cima do site
+// na mesma hora, então tudo roda de novo, uma vez, quando a pessoa volta para esta aba.
+function PedidoPronto({ mesa, totalItens, total, link, novoPedido }) {
+  const voltou = usePrimeiraVolta()
+
+  return (
+    <div className="fim" key={voltou}>
+      <Selo className="fim__selo" />
+      <h3>Pedido pronto no WhatsApp</h3>
+      <p>Confira a mensagem no WhatsApp e toque em enviar. A loja confirma o pedido por lá.</p>
+
+      <dl className="fim__resumo">
+        <div>
+          <dt>Mesa</dt>
+          <dd>{mesa}</dd>
+        </div>
+        <div>
+          <dt>{totalItens === 1 ? 'Item' : 'Itens'}</dt>
+          <dd>{totalItens}</dd>
+        </div>
+        <div>
+          <dt>Total no balcão</dt>
+          <dd>{preco(total)}</dd>
+        </div>
+      </dl>
+
+      <div className="fim__acoes">
+        <button type="button" className="botao fim__principal" onClick={novoPedido}>
+          Fazer outro pedido
+        </button>
+        <a href={link ?? undefined} target="_blank" rel="noreferrer" className="botao fim__secundario">
+          Abrir o WhatsApp de novo
+        </a>
+      </div>
+
+      {site.avaliacaoGoogle && (
+        <div className="fim__avaliar">
+          <p>Gostou de pedir pela mesa? Uma avaliação no Google ajuda mais gente a achar a loja.</p>
+          <a href={site.avaliacaoGoogle} target="_blank" rel="noreferrer" className="botao fim__secundario">
+            <Star size={16} /> Avaliar no Google
+          </a>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// Conta do balde, ou null quando ele não compensa ou já está na sacola
+function contaDoBalde(linhas) {
   const avulsa = itensPorId.get(ID_LONG_NECK)
   const balde = itensPorId.get(ID_BALDE)
-  const [marca, setMarca] = useState(balde?.opcoes?.[0] ?? null)
-
   if (!avulsa || !balde || linhas.some((l) => l.id === ID_BALDE)) return null
 
   const avulsas = linhas.filter((l) => l.id === ID_LONG_NECK)
@@ -314,18 +398,42 @@ function SugestaoBalde() {
   const hoje = trocadas * avulsa.preco
   const diferenca = balde.preco - hoje
 
-  let texto
   if (diferenca < 0) {
-    texto = `${trocadas} long necks avulsas saem ${preco(hoje)}. O balde traz ${NO_BALDE}, com gelo, por ${preco(balde.preco)}: ${preco(-diferenca)} a menos.`
-  } else if (qtd < NO_BALDE && diferenca <= avulsa.preco) {
-    texto = `Suas ${qtd} long necks saem ${preco(hoje)}. Por mais ${preco(diferenca)}, o balde traz ${NO_BALDE}, com gelo.`
-  } else {
-    return null
+    return {
+      avulsas,
+      trocadas,
+      texto: `${trocadas} long necks avulsas saem ${preco(hoje)}. O balde traz ${NO_BALDE}, com gelo, por ${preco(balde.preco)}: ${preco(-diferenca)} a menos.`,
+    }
   }
+  if (qtd < NO_BALDE && diferenca <= avulsa.preco) {
+    return {
+      avulsas,
+      trocadas,
+      texto: `Suas ${qtd} long necks saem ${preco(hoje)}. Por mais ${preco(diferenca)}, o balde traz ${NO_BALDE}, com gelo.`,
+    }
+  }
+  return null
+}
+
+// Com 5 ou mais long necks avulsas na sacola, mostra a conta do balde (6 com gelo) usando os
+// preços do cardápio e troca na hora. Some se o balde não compensar ou se já estiver na sacola.
+function SugestaoBalde() {
+  const { linhas, adicionar, mudarQuantidade, qtdDe } = useCarrinho()
+  const balde = itensPorId.get(ID_BALDE)
+  const [marca, setMarca] = useState(balde?.opcoes?.[0] ?? null)
+
+  const conta = contaDoBalde(linhas)
+  const { montado, saindo } = usePresenca(Boolean(conta), SAIDA.cartao)
+
+  // Guarda o último texto, para ele continuar ali enquanto o cartão recolhe
+  const [texto, setTexto] = useState(conta?.texto)
+  if (conta && conta.texto !== texto) setTexto(conta.texto)
+
+  if (!montado) return null
 
   function trocar() {
-    let falta = trocadas
-    for (const l of avulsas) {
+    let falta = conta.trocadas
+    for (const l of conta.avulsas) {
       if (falta === 0) break
       const tira = Math.min(l.qtd, falta)
       mudarQuantidade(l.chave, -tira)
@@ -335,53 +443,63 @@ function SugestaoBalde() {
   }
 
   return (
-    <section className="sugestao" aria-labelledby="sugestao-titulo">
-      <h3 id="sugestao-titulo">Leve no balde</h3>
-      <p>{texto}</p>
-      <div className="sugestao__acao">
-        {balde.opcoes && (
-          <Seletor
-            opcoes={balde.opcoes}
-            valor={marca}
-            aoMudar={setMarca}
-            rotulo="Marca do balde"
-            qtdDe={(o) => qtdDe(ID_BALDE, o)}
-          />
-        )}
-        <button type="button" className="botao botao--laranja" onClick={trocar}>
-          Trocar pelo balde
-        </button>
+    <div className={`recolhe ${saindo ? 'recolhe--saindo' : ''}`} inert={saindo}>
+      <div className="recolhe__dentro">
+        <section className="sugestao" aria-labelledby="sugestao-titulo">
+          <h3 id="sugestao-titulo">Leve no balde</h3>
+          <p>{texto}</p>
+          <div className="sugestao__acao">
+            {balde.opcoes && (
+              <Seletor
+                opcoes={balde.opcoes}
+                valor={marca}
+                aoMudar={setMarca}
+                rotulo="Marca do balde"
+                qtdDe={(o) => qtdDe(ID_BALDE, o)}
+              />
+            )}
+            <button type="button" className="botao botao--laranja" onClick={trocar}>
+              Trocar pelo balde
+            </button>
+          </div>
+        </section>
       </div>
-    </section>
+    </div>
   )
 }
 
 function Linha({ linha }) {
   const { mudarQuantidade, remover } = useCarrinho()
-  const { chave, item, opcao, qtd, subtotal } = linha
+  const { chave, item, opcao, qtd, subtotal, saindo, ordem } = linha
 
   return (
-    <li className="linha">
-      <div className="linha__info">
-        <strong>{item.nome}</strong>
-        {opcao && <span className="linha__opcao">{opcao}</span>}
-        <small>{preco(item.preco)} cada</small>
-      </div>
+    <li className={`recolhe ${saindo ? 'recolhe--saindo' : ''}`} inert={saindo}>
+      <div className="recolhe__dentro">
+        <div className={`linha ${ordem === null ? '' : 'linha--entra'}`} style={{ '--ordem': ordem ?? 0 }}>
+          <div className="linha__info">
+            <strong>{item.nome}</strong>
+            {opcao && <span className="linha__opcao">{opcao}</span>}
+            <small>{preco(item.preco)} cada</small>
+          </div>
 
-      <div className="linha__lado">
-        <strong>{preco(subtotal)}</strong>
-        <div className="contador">
-          <button
-            type="button"
-            onClick={() => (qtd === 1 ? remover(chave) : mudarQuantidade(chave, -1))}
-            aria-label={qtd === 1 ? `Remover ${item.nome}` : `Diminuir ${item.nome}`}
-          >
-            {qtd === 1 ? <Trash size={15} /> : <Minus size={15} />}
-          </button>
-          <span aria-live="polite">{qtd}</span>
-          <button type="button" onClick={() => mudarQuantidade(chave, 1)} aria-label={`Aumentar ${item.nome}`}>
-            <Plus size={15} />
-          </button>
+          <div className="linha__lado">
+            <strong>{preco(subtotal)}</strong>
+            <div className="contador">
+              <button
+                type="button"
+                onClick={() => (qtd === 1 ? remover(chave) : mudarQuantidade(chave, -1))}
+                aria-label={qtd === 1 ? `Remover ${item.nome}` : `Diminuir ${item.nome}`}
+              >
+                {qtd === 1 ? <Trash size={15} /> : <Minus size={15} />}
+              </button>
+              <span aria-live="polite">
+                <Numero valor={qtd} />
+              </span>
+              <button type="button" onClick={() => mudarQuantidade(chave, 1)} aria-label={`Aumentar ${item.nome}`}>
+                <Plus size={15} />
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </li>

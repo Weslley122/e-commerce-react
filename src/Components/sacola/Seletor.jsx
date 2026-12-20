@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
+import { SAIDA, usePresenca } from '../../lib/animacao'
 
 // Altura aproximada de cada opção, para decidir se a lista abre para cima ou para baixo
 const ALTURA_OPCAO = 42
@@ -11,6 +12,7 @@ const RESERVA_RODAPE = 80
 // Teclado: setas e Home/End andam, Enter ou espaço escolhem, Esc fecha.
 export default function Seletor({ opcoes, valor, aoMudar, rotulo, qtdDe }) {
   const [aberto, setAberto] = useState(false)
+  const { montado, saindo } = usePresenca(aberto, SAIDA.lista)
   const [destaque, setDestaque] = useState(0)
   const [paraCima, setParaCima] = useState(false)
   const raiz = useRef(null)
@@ -97,7 +99,7 @@ export default function Seletor({ opcoes, valor, aoMudar, rotulo, qtdDe }) {
         <ChevronDown size={16} className="seletor__seta" />
       </button>
 
-      {aberto && (
+      {montado && (
         <ul
           id={id}
           ref={lista}
@@ -105,7 +107,7 @@ export default function Seletor({ opcoes, valor, aoMudar, rotulo, qtdDe }) {
           tabIndex={-1}
           aria-label={rotulo}
           aria-activedescendant={`${id}-${destaque}`}
-          className={`seletor__lista ${paraCima ? 'seletor__lista--cima' : ''}`}
+          className={`seletor__lista ${paraCima ? 'seletor__lista--cima' : ''} ${saindo ? 'seletor__lista--saindo' : ''}`}
           onKeyDown={teclaNaLista}
         >
           {opcoes.map((o, i) => {

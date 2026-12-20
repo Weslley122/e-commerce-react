@@ -3,6 +3,7 @@ import { Clock, MapPin, MessageCircle } from 'lucide-react'
 import { site } from '../../data/site'
 import { DIAS, sempreAberto, statusAgora, textoDia, textoStatus } from '../../lib/horario'
 import { linkMapa, linkWhatsapp } from '../../lib/formato'
+import Revelar from '../Revelar'
 
 // Segunda primeiro, domingo por último, como numa placa de horário
 const ordem = [1, 2, 3, 4, 5, 6, 0]
@@ -18,7 +19,7 @@ export default function OndeEstamos() {
         </div>
 
         {/* No computador: horário grande à esquerda, endereço e encomendas empilhados à direita */}
-        <div className="loja__cartoes">
+        <Revelar grupo className="loja__cartoes">
           <article className="loja__cartao loja__cartao--endereco">
             <MapPin size={20} strokeWidth={1.5} />
             <h3>Endereço</h3>
@@ -78,7 +79,7 @@ export default function OndeEstamos() {
               <p className="mudo">Fale com a gente no balcão.</p>
             )}
           </article>
-        </div>
+        </Revelar>
       </div>
     </section>
   )

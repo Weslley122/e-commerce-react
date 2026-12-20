@@ -138,6 +138,7 @@ src/
 │   ├── qr.js               # cartão do QR Code em SVG
 │   └── rota.js / formato.js
 └── Components/
+    ├── abertura/           # introdução com o carrinho, ao entrar e ao recarregar
     ├── landing/            # topo, vitrine, três passos, benefícios, onde estamos, dúvidas, rodapé
     ├── cardapio/           # página do cardápio com busca e "Mais uma rodada?"
     ├── sacola/             # sacola, barra fixa, botões de adicionar, seletor de opções

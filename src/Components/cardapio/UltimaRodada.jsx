@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { RotateCcw, X } from 'lucide-react'
+import { SAIDA, usePresenca } from '../../lib/animacao'
 import { carregarUltimoPedido, esquecerUltimoPedido, itensPorId, useCarrinho } from '../../lib/carrinho'
 import { preco } from '../../lib/formato'
 
@@ -13,9 +14,18 @@ export default function UltimaRodada({ oculta = false }) {
 
   // Lido a cada atualização da sacola (é uma leitura pequena do aparelho): assim, quem acabou
   // de enviar um pedido vê esse pedido aqui assim que fecha a sacola
-  const ultimo = carregarUltimoPedido()
+  const salvo = carregarUltimoPedido()
+  const visivel = Boolean(salvo) && salvo.em !== escondido
+  const { montado, saindo } = usePresenca(visivel, SAIDA.cartao)
 
-  if (oculta || !ultimo || ultimo.em === escondido) return null
+  // Cópia do que está na tela, para o cartão ter o que mostrar enquanto recolhe
+  const [ultimo, setUltimo] = useState(salvo)
+  if (visivel && ultimo?.em !== salvo.em) setUltimo(salvo)
+
+  // Anima ao aparecer uma vez; ao voltar da busca, já está no lugar
+  const [jaEntrou, setJaEntrou] = useState(false)
+
+  if (oculta || !montado || !ultimo) return null
 
   const linhas = ultimo.linhas.map((l) => ({ ...l, item: itensPorId.get(l.id) }))
   const total = linhas.reduce((soma, l) => soma + l.item.preco * l.qtd, 0)
@@ -32,31 +42,35 @@ export default function UltimaRodada({ oculta = false }) {
   }
 
   return (
-    <section className="rodada" aria-labelledby="rodada-titulo">
-      <div className="rodada__texto">
-        <h2 id="rodada-titulo">Mais uma rodada?</h2>
-        <p>O seu último pedido, com os preços de agora.</p>
-        <ul className="rodada__itens">
-          {linhas.map((l) => (
-            <li key={`${l.id}|${l.opcao}`}>
-              <strong>{l.qtd}x</strong> {l.item.nome}
-              {/* O espaço separa nome e opção também para leitores de tela */}
-              {l.opcao && <span className="rodada__opcao"> {l.opcao}</span>}
-            </li>
-          ))}
-        </ul>
-      </div>
+    <div className={`recolhe ${saindo ? 'recolhe--saindo' : ''}`} inert={saindo} onAnimationEnd={() => setJaEntrou(true)}>
+      <div className="recolhe__dentro">
+        <section className={`rodada ${jaEntrou ? 'rodada--parada' : ''}`} aria-labelledby="rodada-titulo">
+          <div className="rodada__texto">
+            <h2 id="rodada-titulo">Mais uma rodada?</h2>
+            <p>O seu último pedido, com os preços de agora.</p>
+            <ul className="rodada__itens">
+              {linhas.map((l) => (
+                <li key={`${l.id}|${l.opcao}`}>
+                  <strong>{l.qtd}x</strong> {l.item.nome}
+                  {/* O espaço separa nome e opção também para leitores de tela */}
+                  {l.opcao && <span className="rodada__opcao"> {l.opcao}</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
 
-      <div className="rodada__acao">
-        <strong className="rodada__total">{preco(total)}</strong>
-        <button type="button" className="botao botao--laranja" onClick={pedirDeNovo}>
-          <RotateCcw size={16} /> Pedir de novo
-        </button>
-      </div>
+          <div className="rodada__acao">
+            <strong className="rodada__total">{preco(total)}</strong>
+            <button type="button" className="botao botao--laranja" onClick={pedirDeNovo}>
+              <RotateCcw size={16} /> Pedir de novo
+            </button>
+          </div>
 
-      <button type="button" className="icone-botao rodada__fechar" onClick={dispensar} aria-label="Esquecer o último pedido">
-        <X size={18} />
-      </button>
-    </section>
+          <button type="button" className="icone-botao rodada__fechar" onClick={dispensar} aria-label="Esquecer o último pedido">
+            <X size={18} />
+          </button>
+        </section>
+      </div>
+    </div>
   )
 }

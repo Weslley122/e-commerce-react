@@ -1,4 +1,5 @@
 import { ListChecks, QrCode, Smartphone, Snowflake, Users, Wallet } from 'lucide-react'
+import Revelar from '../Revelar'
 
 const beneficios = [
   {
@@ -42,7 +43,7 @@ export default function Beneficios() {
         </div>
 
         {/* Cartões de tamanhos diferentes: o primeiro em destaque, os outros em larguras alternadas */}
-        <div className="beneficios">
+        <Revelar grupo className="beneficios">
           {beneficios.map(({ icone: Icone, titulo, texto }) => (
             <article key={titulo} className="beneficio">
               <Icone size={20} strokeWidth={1.5} />
@@ -50,7 +51,7 @@ export default function Beneficios() {
               <p>{texto}</p>
             </article>
           ))}
-        </div>
+        </Revelar>
       </div>
     </section>
   )

@@ -29,8 +29,9 @@ export default function Cabecalho() {
 
   return (
     <header className="cabecalho">
-      {/* Fundo escuro atrás do menu: tocar fora fecha */}
-      {aberto && <div className="cabecalho__fundo" onClick={() => setAberto(false)} />}
+      {/* Fundo escuro atrás do menu: tocar fora fecha. Fica sempre montado, e a visibilidade
+          é do CSS: abrir e fechar rápido inverte a transição no meio, sem pular. */}
+      <div className={`cabecalho__fundo ${aberto ? 'aberto' : ''}`} onClick={() => setAberto(false)} />
 
       <div className="container cabecalho__linha">
         <Logo />

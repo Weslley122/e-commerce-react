@@ -22,11 +22,13 @@ const DURACOES = [3200, 4400, 3900, 3800]
 // O celular mostra os passos em sequência e volta ao começo. Só roda enquanto está
 // na tela; cada vez que reaparece, recomeça do passo 1. Roda completa mesmo com
 // "reduzir movimento" ligado, como o resto do site.
-function useDemonstracao() {
+// esperar: ainda atrás da abertura do site; só começa quando a pessoa puder ver.
+function useDemonstracao(esperar) {
   const palco = useRef(null)
   const [estado, setEstado] = useState({ cena: 0, rodada: 0, rodando: false })
 
   useEffect(() => {
+    if (esperar) return
     const observador = new IntersectionObserver(
       ([entrada]) => {
         setEstado((e) => {
@@ -38,7 +40,7 @@ function useDemonstracao() {
     )
     observador.observe(palco.current)
     return () => observador.disconnect()
-  }, [])
+  }, [esperar])
 
   useEffect(() => {
     if (!estado.rodando) return
@@ -54,15 +56,16 @@ function useDemonstracao() {
   return { palco, modo, ...estado }
 }
 
-export default function Passos() {
-  const { palco, modo, cena, rodada } = useDemonstracao()
+// Primeira seção da página inicial: o título é o h1, e o respiro de cima conta o cabeçalho fixo
+export default function Passos({ esperar = false }) {
+  const { palco, modo, cena, rodada } = useDemonstracao(esperar)
 
   return (
-    <section className="secao">
+    <section className="secao secao--primeira" id="como-funciona">
       {/* No computador: título e passos à esquerda, celular à direita */}
       <div className="container passos__grade">
         <div className="secao__cabeca passos__cabeca">
-          <h2>Três passos, do QR Code ao pedido na mesa.</h2>
+          <h1>Três passos, do QR Code ao pedido na mesa.</h1>
         </div>
 
         <div className="passos__palco" ref={palco}>

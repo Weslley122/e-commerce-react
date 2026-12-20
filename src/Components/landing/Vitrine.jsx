@@ -31,7 +31,7 @@ export default function Vitrine() {
         <div className="vitrine">
           {cartoes.map(({ Mini, titulo, texto }, i) => (
             <article key={titulo} className="vitrine__cartao">
-              <Revelar className="vitrine__palco" atraso={i * 120}>
+              <Revelar className="vitrine__palco" atraso={i * 80}>
                 <Mini />
               </Revelar>
               <h3>{titulo}</h3>

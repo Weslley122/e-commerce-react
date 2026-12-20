@@ -98,6 +98,9 @@ function useCategoriaAtiva(ids) {
 
 export default function PaginaCardapio() {
   const [busca, setBusca] = useState('')
+  // As fotos entram animadas só na primeira passada. Depois que a pessoa usa a busca, os
+  // resultados trocam na hora: quem está procurando não deve esperar animação a cada letra.
+  const [jaBuscou, setJaBuscou] = useState(false)
   const visiveis = filtrar(busca)
   const ativa = useCategoriaAtiva(visiveis.map((c) => c.id))
   const barra = useRef(null)
@@ -130,7 +133,10 @@ export default function PaginaCardapio() {
               placeholder="Buscar no cardápio"
               aria-label="Buscar no cardápio"
               value={busca}
-              onChange={(e) => setBusca(e.target.value)}
+              onChange={(e) => {
+                setJaBuscou(true)
+                setBusca(e.target.value)
+              }}
             />
             {busca && (
               <button type="button" onClick={() => setBusca('')} aria-label="Limpar busca">
@@ -180,13 +186,13 @@ export default function PaginaCardapio() {
                   {/* Itens em destaque ocupam a linha inteira, com foto maior; os outros dividem a linha.
                       Com só dois itens, ficam lado a lado, um de cada metade, sem destaque. */}
                   <ul className={`categoria__itens ${c.itens.length === 2 ? 'categoria__itens--dupla' : ''}`}>
-                    {c.itens.map((item) => (
+                    {c.itens.map((item, i) => (
                       <li
                         key={item.id}
                         className={`produto ${item.destaque && c.itens.length !== 2 ? 'produto--destaque' : ''}`}
                       >
                         <div className="produto__topo">
-                          <Revelar className="produto__foto revelar--foto">
+                          <Revelar className="produto__foto revelar--foto" atraso={(i % 3) * 50} imediato={jaBuscou}>
                             <Foto src={item.foto} descricao={item.nome} proporcao="1 / 1" />
                           </Revelar>
                           <div className="produto__info">
